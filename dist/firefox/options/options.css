@@ -286,6 +286,15 @@ body {
   color: var(--text-primary);
 }
 
+.info-row.hidden {
+  display: none;
+}
+
+.license-info .btn-secondary {
+  width: 100%;
+  margin-top: 16px;
+}
+
 /* Usage Actions */
 .usage-actions {
   display: flex;

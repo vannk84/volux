@@ -20,6 +20,7 @@ function showVersion() {
 
 function setupEventListeners() {
   document.getElementById('activateBtn').addEventListener('click', activateLicense);
+  document.getElementById('deactivateBtn').addEventListener('click', deactivateLicense);
   document.getElementById('resetBtn').addEventListener('click', resetSettings);
   document.getElementById('scanTabsBtn').addEventListener('click', scanMediaTabs);
 
@@ -49,11 +50,10 @@ function setupEventListeners() {
 }
 
 function formatLicenseKey(e) {
-  // LemonSqueezy issues UUID-format keys (8-4-4-4-12, e.g.
-  // 458E7F71-5DB3-4915-88D0-7DBEB060CA80). Preserve dashes the user pastes and
-  // just normalize case + strip stray characters. Do NOT re-chunk into 5-5-5-5
-  // groups — that mangled the real UUID keys and produced "license_key not found".
-  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 36);
+  // Strip spaces and stray characters from a pasted key, but keep its case:
+  // Dodo Payments keys may be case-sensitive. Do NOT re-chunk into 5-5-5-5
+  // groups — that mangled real UUID keys and produced "license_key not found".
+  e.target.value = e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 100);
 }
 
 let freeLimit = 2;
@@ -99,6 +99,18 @@ function updateLicenseUI(license) {
       const date = new Date(license.activatedAt);
       document.getElementById('activatedDate').textContent = date.toLocaleDateString();
     }
+
+    // Which device this activation belongs to, as listed in the customer portal
+    const deviceRow = document.getElementById('deviceRow');
+    if (license.deviceName) {
+      document.getElementById('deviceName').textContent = license.deviceName;
+      deviceRow.classList.remove('hidden');
+    } else {
+      deviceRow.classList.add('hidden');
+    }
+    document.getElementById('deviceNote').textContent = license.deviceLimit
+      ? `Your key works on up to ${license.deviceLimit} devices. Moving to a new computer? Deactivate here first to free the slot.`
+      : 'Moving to a new computer? Deactivate here first to free the slot.';
 
     domainLimit.textContent = '∞';
   } else {
@@ -151,12 +163,20 @@ async function activateLicense() {
 }
 
 async function deactivateLicense() {
-  if (!confirm('Are you sure you want to deactivate your license?')) {
+  if (!confirm('Deactivate Pro on this device? You can activate it again later with the same key.')) {
     return;
   }
 
-  await browserAPI.runtime.sendMessage({ type: 'DEACTIVATE_LICENSE' });
-  loadLicenseStatus();
+  const message = document.getElementById('deactivateMessage');
+  const result = await browserAPI.runtime.sendMessage({ type: 'DEACTIVATE_LICENSE' });
+  if (result && result.success) {
+    message.textContent = '';
+    message.className = 'message';
+    loadLicenseStatus();
+  } else {
+    message.textContent = (result && result.error) || 'Could not deactivate. Try again.';
+    message.className = 'message error';
+  }
 }
 
 async function resetSettings() {
