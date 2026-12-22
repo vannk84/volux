@@ -129,13 +129,14 @@ Your privacy matters: No data collection. No tracking. No accounts.
 • Perfect for most users
 
 
-⭐ PRO VERSION ($2 one-time)
+⭐ PRO VERSION ($3.99 one-time, or pay what you want from $2.99)
 
 • Unlimited websites
 • Per-tab volume override (set each tab's volume independently)
 • Priority support
 • Lifetime access
 • No recurring fees
+• Use your key on up to 10 devices
 
 Note: Pro upgrade is an optional direct purchase (not affiliate marketing).
 
@@ -146,8 +147,10 @@ Note: Pro upgrade is an optional direct purchase (not affiliate marketing).
 ✓ No tracking or analytics
 ✓ All settings stored locally
 ✓ No accounts required
-✓ No servers of our own - the only network request is a license check
-  with our payment provider (Lemon Squeezy) when you activate Pro
+✓ No servers of our own - the only network requests are Pro license
+  checks with our payment provider (Dodo Payments): when you activate,
+  then about once a day. They send your license key and a device name
+  like "Chrome on Windows", nothing about your browsing
 ✓ Open source on GitHub
 
 Full privacy policy: https://volux.devlifeeasy.com/privacy.html

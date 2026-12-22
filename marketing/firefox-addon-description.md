@@ -79,8 +79,9 @@ LIGHTWEIGHT & PRIVACY-FRIENDLY
 
 - No tracking, no analytics, no accounts
 - Settings stored locally on your device
-- The only network request is a license check with our payment
-  provider (Lemon Squeezy) when you activate Pro
+- The only network requests are Pro license checks with our payment
+  provider (Dodo Payments): when you activate, then about once a day.
+  They send your license key and a device name, nothing about your browsing
 - Fast and minimal
 - Open source: https://github.com/vannk84/volux
 
@@ -88,7 +89,8 @@ LIGHTWEIGHT & PRIVACY-FRIENDLY
 PRICING
 
 Free: Control 2 websites, with one-click add and tab scanning
-Pro ($2 one-time): Unlimited websites + per-tab volume override
+Pro ($3.99 one-time, or pay what you want from $2.99): Unlimited websites
++ per-tab volume override, on up to 10 devices
 ```
 
 ## Tags (Firefox allows up to 20)
