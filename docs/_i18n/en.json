@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>remembers your volume for every website</strong> — YouTube at 30%, Facebook at 10%, Zoom at 100%. With Pro, every <em>tab</em> on any site can hold its own level too.",
     "cta_chrome": "Add to Chrome",
     "cta_firefox": "Add to Firefox",
-    "meta_version": "v1.0.11 · Chrome & Firefox",
+    "meta_version": "v1.0.12 · Chrome & Firefox",
     "meta_github": "Open source on GitHub",
     "meta_privacy": "No tracking, no accounts",
     "module_aria": "Volux popup interface",
@@ -125,7 +125,7 @@
       "name": "Pro",
       "tag": "Best value",
       "amount_html": "$3.99<small>one-time</small>",
-      "sub": "Or pay what you want from $2.99. Tax included. Lifetime access.",
+      "sub": "One-time payment. Tax included. Lifetime access.",
       "list": [ "Unlimited domains", "Per-tab volume override", "Priority support", "Lifetime updates" ],
       "cta": "Upgrade to Pro",
       "checkout_note": "Secure checkout by Dodo Payments. Tax included, no extra fees at checkout."
@@ -194,7 +194,7 @@
     "link_refund": "Refunds",
     "link_privacy": "Privacy",
     "link_support": "Support",
-    "copyright": "© DevLifeEasy · Volux v1.0.11",
+    "copyright": "© DevLifeEasy · Volux v1.0.12",
     "notice": "No tracking · No accounts · Local storage only"
   },
 

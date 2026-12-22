@@ -29,7 +29,7 @@ Volux lets you control audio volume for individual browser tabs and websites. Un
 ## Pricing
 
 - **Free Version**: 2 websites, auto-save volume, one-click add, scan open tabs, instant mute
-- **Pro Version ($3.99 one-time, tax included; pay what you want from $2.99)**: Unlimited websites, per-tab volume override, priority support, lifetime access
+- **Pro Version ($3.99 one-time, tax included)**: Unlimited websites, per-tab volume override, priority support, lifetime access
 
 ## Privacy
 

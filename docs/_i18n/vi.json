@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>ghi nhớ âm lượng cho từng website</strong> — YouTube ở 30%, Facebook ở 10%, Zoom ở 100%. Với bản Pro, mỗi <em>tab</em> trên bất kỳ trang nào cũng có thể giữ mức âm lượng riêng.",
     "cta_chrome": "Thêm vào Chrome",
     "cta_firefox": "Thêm vào Firefox",
-    "meta_version": "v1.0.11 · Chrome & Firefox",
+    "meta_version": "v1.0.12 · Chrome & Firefox",
     "meta_github": "Mã nguồn mở trên GitHub",
     "meta_privacy": "Không theo dõi, không tài khoản",
     "module_aria": "Giao diện popup Volux",
@@ -125,7 +125,7 @@
       "name": "Pro",
       "tag": "Giá trị nhất",
       "amount_html": "$3.99<small>một lần</small>",
-      "sub": "Hoặc trả tuỳ ý từ $2.99. Đã gồm thuế. Truy cập trọn đời.",
+      "sub": "Trả một lần. Đã gồm thuế. Truy cập trọn đời.",
       "list": [ "Không giới hạn tên miền", "Ghi đè âm lượng theo tab", "Hỗ trợ ưu tiên", "Cập nhật trọn đời" ],
       "cta": "Nâng cấp Pro",
       "checkout_note": "Thanh toán an toàn qua Dodo Payments. Giá đã gồm thuế, không phát sinh thêm khi thanh toán."
@@ -194,7 +194,7 @@
     "link_refund": "Hoàn tiền",
     "link_privacy": "Quyền riêng tư",
     "link_support": "Hỗ trợ",
-    "copyright": "© DevLifeEasy · Volux v1.0.11",
+    "copyright": "© DevLifeEasy · Volux v1.0.12",
     "notice": "Không theo dõi · Không tài khoản · Chỉ lưu cục bộ"
   },
 

@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>recuerda tu volumen en cada sitio web</strong> — YouTube al 30%, Facebook al 10%, Zoom al 100%. Con Pro, cada <em>pestaña</em> de cualquier sitio también puede tener su propio nivel.",
     "cta_chrome": "Agregar a Chrome",
     "cta_firefox": "Agregar a Firefox",
-    "meta_version": "v1.0.11 · Chrome & Firefox",
+    "meta_version": "v1.0.12 · Chrome & Firefox",
     "meta_github": "Código abierto en GitHub",
     "meta_privacy": "Sin rastreo, sin cuentas",
     "module_aria": "Interfaz del popup de Volux",
@@ -125,7 +125,7 @@
       "name": "Pro",
       "tag": "Mejor valor",
       "amount_html": "$3.99<small>pago único</small>",
-      "sub": "O pagá lo que quieras desde $2.99. Impuestos incluidos. Acceso de por vida.",
+      "sub": "Pago único. Impuestos incluidos. Acceso de por vida.",
       "list": [ "Dominios ilimitados", "Anulación de volumen por pestaña", "Soporte prioritario", "Actualizaciones de por vida" ],
       "cta": "Actualizar a Pro",
       "checkout_note": "Pago seguro con Dodo Payments. Impuestos incluidos, sin cargos extra al pagar."
@@ -194,7 +194,7 @@
     "link_refund": "Reembolsos",
     "link_privacy": "Privacidad",
     "link_support": "Soporte",
-    "copyright": "© DevLifeEasy · Volux v1.0.11",
+    "copyright": "© DevLifeEasy · Volux v1.0.12",
     "notice": "Sin rastreo · Sin cuentas · Solo almacenamiento local"
   },
 

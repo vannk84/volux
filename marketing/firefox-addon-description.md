@@ -89,7 +89,7 @@ LIGHTWEIGHT & PRIVACY-FRIENDLY
 PRICING
 
 Free: Control 2 websites, with one-click add and tab scanning
-Pro ($3.99 one-time, or pay what you want from $2.99): Unlimited websites
+Pro ($3.99 one-time, tax included): Unlimited websites
 + per-tab volume override, on up to 10 devices
 ```
 

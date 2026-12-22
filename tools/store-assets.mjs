@@ -9,8 +9,7 @@
 // with a staged scenario, so what you see is what the extension renders.
 // Output: marketing/v2/{store,web,frames}
 //
-// Prices shown are the planned 1.0.10 price ($3.99, pay what you want from
-// $2.99, tax included). Don't publish these before that release ships.
+// Prices shown are the 1.0.12 price ($3.99 one-time, tax included).
 import puppeteer from 'puppeteer-core';
 import { readFileSync, mkdirSync, rmSync, existsSync, writeFileSync, copyFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +30,7 @@ const ONLY_VIDEO = process.argv.includes('--video');
 
 const PRICE = {
   amount: '$3.99',
-  banner: '$3.99, or pay what you want from $2.99',
+  banner: '$3.99 one-time, tax included',
   checkout: 'Secure checkout by Dodo Payments. Tax included.',
 };
 
@@ -123,7 +122,7 @@ async function applyPricing(page) {
     const banner = document.querySelector('.upgrade-banner .upgrade-note');
     if (banner) banner.textContent = P.banner;
     const desc = document.querySelector('.modal-desc');
-    if (desc) desc.innerHTML = `Unlock unlimited domains and per-tab volume control for <strong>${P.amount}</strong>, or pay what you want from $2.99.`;
+    if (desc) desc.innerHTML = `Unlock unlimited domains and per-tab volume control for <strong>${P.amount}</strong>. One-time, tax included.`;
     const buy = document.getElementById('buyBtn');
     if (buy) buy.textContent = `Get Pro - ${P.amount}`;
     const note = document.querySelector('.modal .upgrade-note');

@@ -38,7 +38,7 @@
     "lede_html": "Volux は <strong>サイトごとの音量を記憶します</strong> — YouTube 30%、Facebook 10%、Zoom 100%。Pro 版ではどのサイトの各 <em>タブ</em> も個別の音量を保持できます。",
     "cta_chrome": "Chrome に追加",
     "cta_firefox": "Firefox に追加",
-    "meta_version": "v1.0.11 · Chrome & Firefox",
+    "meta_version": "v1.0.12 · Chrome & Firefox",
     "meta_github": "GitHub でオープンソース",
     "meta_privacy": "トラッキングなし、アカウント不要",
     "module_aria": "Volux ポップアップ インターフェース",
@@ -125,7 +125,7 @@
       "name": "Pro",
       "tag": "最もお得",
       "amount_html": "$3.99<small>買い切り</small>",
-      "sub": "または $2.99 から好きな額で。税込み。生涯アクセス。",
+      "sub": "買い切り。税込み。生涯アクセス。",
       "list": [ "無制限ドメイン", "タブ別の音量オーバーライド", "優先サポート", "生涯アップデート" ],
       "cta": "Pro にアップグレード",
       "checkout_note": "決済は Dodo Payments による安全なチェックアウト。税込みで、決済時の追加料金はありません。"
@@ -194,7 +194,7 @@
     "link_refund": "返金ポリシー",
     "link_privacy": "プライバシー",
     "link_support": "サポート",
-    "copyright": "© DevLifeEasy · Volux v1.0.11",
+    "copyright": "© DevLifeEasy · Volux v1.0.12",
     "notice": "トラッキングなし · アカウント不要 · ローカル保存のみ"
   },
 

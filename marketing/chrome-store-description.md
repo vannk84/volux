@@ -129,7 +129,7 @@ Your privacy matters: No data collection. No tracking. No accounts.
 • Perfect for most users
 
 
-⭐ PRO VERSION ($3.99 one-time, or pay what you want from $2.99)
+⭐ PRO VERSION ($3.99 one-time, tax included)
 
 • Unlimited websites
 • Per-tab volume override (set each tab's volume independently)
