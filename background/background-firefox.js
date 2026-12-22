@@ -17,6 +17,17 @@ const LEMON_SQUEEZY_RETIRED_AT = Date.UTC(2027, 3, 1); // 2027-04-01T00:00:00Z
 // shapes, outages — must never cost a paying customer their Pro license.
 const REVOKED_LICENSE_STATUSES = new Set(['disabled', 'expired']);
 
+// Lemon Squeezy's own answer for a key it has never issued:
+//   HTTP 404 {"valid":false,"error":"license_key not found.","license_key":null}
+// Only this exact shape counts. A generic 404 page or error from a shut-down
+// API lacks valid:false/license_key:null and must not remove a real license.
+function isUnknownLicenseKeyAnswer(data) {
+  return data?.valid === false &&
+    data.license_key === null &&
+    typeof data.error === 'string' &&
+    /license[_ ]key not found/i.test(data.error);
+}
+
 function isLemonSqueezyRetired(now = Date.now()) {
   return now >= LEMON_SQUEEZY_RETIRED_AT;
 }
@@ -329,15 +340,25 @@ async function validateStoredLicense() {
       })
     });
 
-    // Outages, 4xx/5xx and shutdown pages say nothing about the purchase.
-    if (!response.ok) {
-      return { valid: true, reason: 'api_unavailable', httpStatus: response.status };
-    }
-
-    let data;
+    let data = null;
     try {
       data = await response.json();
     } catch {
+      data = null;
+    }
+
+    // A key Lemon Squeezy never issued (typed or planted in storage by hand).
+    if (isUnknownLicenseKeyAnswer(data)) {
+      console.log('License key unknown to the provider, removing...');
+      await browser.storage.local.remove(LICENSE_KEY);
+      return { valid: false, reason: 'license_not_found', httpStatus: response.status };
+    }
+
+    // Outages, other 4xx/5xx and shutdown pages say nothing about the purchase.
+    if (!response.ok) {
+      return { valid: true, reason: 'api_unavailable', httpStatus: response.status };
+    }
+    if (data === null) {
       return { valid: true, reason: 'api_unreadable' };
     }
 

@@ -5,7 +5,9 @@
 // fetch, then exercises validateStoredLicense() / activateLicense().
 //
 // Guards the 2026-11 bug where ANY non-"active" API answer (e.g. a JSON error
-// once Lemon Squeezy shuts down on 2027-03-31) wiped every customer's Pro.
+// once Lemon Squeezy shuts down on 2027-03-31) wiped every customer's Pro,
+// and the 2026-12 follow-up where that fix let a key LS never issued (e.g.
+// planted in storage via DevTools) keep Pro forever.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -87,6 +89,11 @@ for (const [file, api] of targets) {
   await check('HTML 503 page keeps Pro', { fetchImpl: html(503), expectKept: true });
   await check('network failure keeps Pro', { fetchImpl: async () => { throw new TypeError('Failed to fetch'); }, expectKept: true });
   await check('unknown status "inactive" keeps Pro', { fetchImpl: json(200, { valid: false, license_key: { status: 'inactive' } }), expectKept: true });
+  const NOT_FOUND = { valid: false, error: 'license_key not found.', license_key: null, instance: null, meta: null };
+  await check('key LS never issued (404 not found) is removed', { fetchImpl: json(404, NOT_FOUND), expectKept: false });
+  await check('LS not-found shape with HTTP 400 is removed', { fetchImpl: json(400, NOT_FOUND), expectKept: false });
+  await check('404 "not found" without valid:false keeps Pro', { fetchImpl: json(404, { valid: true, error: 'license_key not found.', license_key: null }), expectKept: true });
+  await check('after 2027-04-01: not-found answer is never fetched, keeps Pro', { fetchImpl: json(404, NOT_FOUND), now: AFTER, expectKept: true, expectFetch: false });
   await check('after 2027-04-01: no LS call, keeps Pro', { fetchImpl: json(200, { license_key: { status: 'disabled' } }), now: AFTER, expectKept: true, expectFetch: false });
   await check('after 2027-04-01: activation does not call LS', { fetchImpl: json(200, {}), now: AFTER, expectFetch: false, run: 'activate' });
 }
