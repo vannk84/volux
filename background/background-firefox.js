@@ -197,6 +197,9 @@ async function getSavedStateForOrigin(origin) {
 // key sharing, not someone who edits the extension's code.
 const DODO_LICENSE_API = 'https://live.dodopayments.com/licenses';
 const DODO_DEVICE_LIMIT = 10;
+// Dodo's license endpoints serve every merchant, so a key from any other
+// Dodo product would activate too. Only keys for Volux Pro count.
+const DODO_PRODUCT_IDS = new Set(['pdt_0NufSuG2Dgx4VotbAHe1F']);
 const DODO_REVALIDATE_MS = 24 * 60 * 60 * 1000;          // re-check once a day
 const DODO_OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000;  // Pro survives 14 days without an answer
 const INSTALL_ID_KEY = 'volux_install_id';
@@ -305,11 +308,25 @@ async function activateWithDodo(key) {
     if (res.status === 404) continue; // not this spelling / not a Dodo key
 
     if (res.ok && res.data && res.data.id) {
+      const productId = res.data.product && res.data.product.product_id;
+      if (!DODO_PRODUCT_IDS.has(productId)) {
+        // Give the slot back on the other product's key, then refuse it.
+        try {
+          await dodoPost('deactivate', { license_key: variant, license_key_instance_id: res.data.id });
+        } catch {
+          // best effort
+        }
+        return {
+          handled: true,
+          result: { success: false, error: `This key is for a different product, not Volux Pro. Email ${SUPPORT_EMAIL} if you think this is a mistake.` }
+        };
+      }
       const now = Date.now();
       await browser.storage.local.set({
         [LICENSE_KEY]: {
           key: variant,
           provider: 'dodo',
+          productId,
           instanceId: res.data.id,
           deviceName,
           activated: true,

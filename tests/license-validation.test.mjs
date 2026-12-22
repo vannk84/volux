@@ -24,6 +24,7 @@ const targets = process.argv.length > 3
      [join(ROOT, 'background/background-firefox.js'), 'browser']];
 const LS_LICENSE = { key: '458E7F71-5DB3-4915-88D0-7DBEB060CA80', activated: true, activatedAt: 1 };
 const DAY = 24 * 60 * 60 * 1000;
+const VOLUX_PRODUCT = 'pdt_0NufSuG2Dgx4VotbAHe1F';
 let failures = 0;
 
 // Any property chain resolves to a no-op function returning a resolved promise.
@@ -156,7 +157,7 @@ for (const [file, api] of targets) {
   });
   await check('activate: Dodo key is stored with its device instance', {
     license: null, input: 'b3c1f2d4-1111-4222-8333-944455556666', run: 'activate',
-    fetchImpl: route({ dodo: (p, b) => (p === 'activate' ? res(201, { id: 'lki_new', name: b.name }) : res(500, {})) }),
+    fetchImpl: route({ dodo: (p, b) => (p === 'activate' ? res(201, { id: 'lki_new', name: b.name, product: { product_id: VOLUX_PRODUCT } }) : res(500, {})) }),
     expect: (s, r, calls) => {
       const l = s.volux_license;
       const body = dodoCalls(calls, 'activate')[0]?.body;
@@ -169,9 +170,20 @@ for (const [file, api] of targets) {
   });
   await check('activate: Dodo key typed in upper case is retried in lower case', {
     license: null, input: 'B3C1F2D4-1111-4222-8333-944455556666', run: 'activate',
-    fetchImpl: route({ dodo: (p, b) => (b.license_key === 'b3c1f2d4-1111-4222-8333-944455556666' ? res(201, { id: 'lki_lc' }) : res(404, { code: 'NOT_FOUND' })) }),
+    fetchImpl: route({ dodo: (p, b) => (b.license_key === 'b3c1f2d4-1111-4222-8333-944455556666' ? res(201, { id: 'lki_lc', product: { product_id: VOLUX_PRODUCT } }) : res(404, { code: 'NOT_FOUND' })) }),
     expect: (s, r) => (r.success && s.volux_license?.key === 'b3c1f2d4-1111-4222-8333-944455556666') || 'lower-case variant not used',
   });
+  for (const [label, product] of [['another merchant\'s product', { product_id: 'pdt_someone_else' }], ['no product', undefined]]) {
+    await check(`activate: key for ${label} is refused and its slot given back`, {
+      license: null, input: 'b3c1f2d4-1111-4222-8333-944455556666', run: 'activate',
+      fetchImpl: route({ dodo: (p) => (p === 'activate' ? res(201, { id: 'lki_other', product }) : res(200, undefined)) }),
+      expect: (s, r, calls) => {
+        if (r.success || s.volux_license) return 'activated a foreign key';
+        if (!/different product/.test(r.error)) return `error was ${r.error}`;
+        return dodoCalls(calls, 'deactivate')[0]?.body?.license_key_instance_id === 'lki_other' || 'slot not given back';
+      },
+    });
+  }
   await check('activate: device limit (422) is explained, nothing stored', {
     license: null, input: 'b3c1f2d4-1111-4222-8333-944455556666', run: 'activate',
     fetchImpl: route({ dodo: () => res(422, { code: 'UNPROCESSABLE', message: 'limit' }) }),
