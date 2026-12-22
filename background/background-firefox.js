@@ -17,13 +17,15 @@ const LEMON_SQUEEZY_RETIRED_AT = Date.UTC(2027, 3, 1); // 2027-04-01T00:00:00Z
 // shapes, outages — must never cost a paying customer their Pro license.
 const REVOKED_LICENSE_STATUSES = new Set(['disabled', 'expired']);
 
-// Lemon Squeezy's own answer for a key it has never issued:
-//   HTTP 404 {"valid":false,"error":"license_key not found.","license_key":null}
-// Only this exact shape counts. A generic 404 page or error from a shut-down
-// API lacks valid:false/license_key:null and must not remove a real license.
+// Lemon Squeezy's own answer for a key it has never issued (seen live,
+// 2026-12-23; there is no license_key field despite the docs):
+//   validate: HTTP 404 {"valid":false,"error":"license_key not found."}
+//   activate: HTTP 404 {"activated":false,"error":"license_key not found."}
+// Only this shape counts. A generic 404 page or error from a shut-down API
+// lacks valid:false / activated:false and must not remove a real license.
 function isUnknownLicenseKeyAnswer(data) {
-  return data?.valid === false &&
-    data.license_key === null &&
+  return (data?.valid === false || data?.activated === false) &&
+    data.license_key == null &&
     typeof data.error === 'string' &&
     /license[_ ]key not found/i.test(data.error);
 }
@@ -182,28 +184,214 @@ async function getSavedStateForOrigin(origin) {
 }
 
 // License validation
+//
+// Two providers:
+// - Dodo Payments (from 1.0.10): keys bought from the Dodo checkout, and old
+//   Lemon Squeezy keys once they are imported into Dodo. Every activation is
+//   one device ("instance"); the product allows DODO_DEVICE_LIMIT of them.
+// - Lemon Squeezy (legacy): licenses activated before the move. Stored
+//   licenses without a `provider` field are Lemon Squeezy ones.
+//
+// The Dodo license endpoints are public: no API key ever ships in the
+// extension. Everything here runs on the user's machine, so it stops casual
+// key sharing, not someone who edits the extension's code.
+const DODO_LICENSE_API = 'https://live.dodopayments.com/licenses';
+const DODO_DEVICE_LIMIT = 10;
+const DODO_REVALIDATE_MS = 24 * 60 * 60 * 1000;          // re-check once a day
+const DODO_OFFLINE_GRACE_MS = 14 * 24 * 60 * 60 * 1000;  // Pro survives 14 days without an answer
+const INSTALL_ID_KEY = 'volux_install_id';
+const LICENSE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{7,99}$/;
+const SUPPORT_EMAIL = 'support@devlifeeasy.com';
+const NETWORK_ERROR_MESSAGE = 'Could not reach the license server. Check your internet connection and try again.';
+const UNKNOWN_KEY_MESSAGE = `We couldn't find this license key. Check it against your purchase email, or email ${SUPPORT_EMAIL} and we will sort it out.`;
+
+async function dodoPost(path, body) {
+  const response = await fetch(`${DODO_LICENSE_API}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null; // deactivate answers with an empty body
+  }
+  return { ok: response.ok, status: response.status, data };
+}
+
+// "Chrome on Windows (3f9a1c)": lets the customer tell their devices apart
+// in the Dodo customer portal. The suffix is a random per-install id.
+function describeBrowser() {
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  const browserName = /Edg\//.test(ua) ? 'Edge'
+    : /OPR\//.test(ua) ? 'Opera'
+    : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome'
+    : 'Browser';
+  const os = /Windows/.test(ua) ? 'Windows'
+    : /Macintosh|Mac OS X/.test(ua) ? 'macOS'
+    : /CrOS/.test(ua) ? 'ChromeOS'
+    : /Android/.test(ua) ? 'Android'
+    : /Linux/.test(ua) ? 'Linux'
+    : 'unknown OS';
+  return `${browserName} on ${os}`;
+}
+
+async function getDeviceName() {
+  const stored = await browser.storage.local.get(INSTALL_ID_KEY);
+  let installId = stored[INSTALL_ID_KEY];
+  if (!installId) {
+    installId = crypto.randomUUID().replace(/-/g, '').slice(0, 6);
+    await browser.storage.local.set({ [INSTALL_ID_KEY]: installId });
+  }
+  return `${describeBrowser()} (${installId})`;
+}
+
+// A Dodo license is Pro while its last successful check is under 14 days old.
+// A timestamp in the future (hand-edited storage) never counts.
+function isWithinDodoGrace(license, now = Date.now()) {
+  const last = Number(license.lastValidatedAt) || 0;
+  return last > 0 && last <= now + 60 * 1000 && now - last < DODO_OFFLINE_GRACE_MS;
+}
+
 async function getLicenseStatus() {
   try {
     const result = await browser.storage.local.get(LICENSE_KEY);
     const license = result[LICENSE_KEY];
-    if (license && license.key && license.activated) {
-      return { isPro: true, licenseKey: license.key };
+    if (!license || !license.key || !license.activated) {
+      return { isPro: false };
     }
-    return { isPro: false };
+
+    const provider = license.provider || 'lemonsqueezy';
+    if (provider === 'dodo') {
+      const now = Date.now();
+      if (now - (Number(license.lastValidatedAt) || 0) >= DODO_REVALIDATE_MS) {
+        validateStoredLicense(); // refresh in the background; don't block the caller
+      }
+      if (!isWithinDodoGrace(license, now)) {
+        return { isPro: false, needsRecheck: true };
+      }
+    }
+
+    return {
+      isPro: true,
+      licenseKey: license.key,
+      activatedAt: license.activatedAt || null,
+      provider,
+      deviceName: license.deviceName || null,
+      deviceLimit: provider === 'dodo' ? DODO_DEVICE_LIMIT : null
+    };
   } catch {
     return { isPro: false };
   }
 }
 
+// Try the key on Dodo. Returns { handled: false } when Dodo has never heard
+// of it, so the caller can fall back to Lemon Squeezy.
+async function activateWithDodo(key) {
+  const deviceName = await getDeviceName();
+  // Dodo may store keys case-sensitively; options.js used to upper-case input.
+  const variants = [...new Set([key, key.toLowerCase(), key.toUpperCase()])];
+
+  for (const variant of variants) {
+    let res;
+    try {
+      res = await dodoPost('activate', { license_key: variant, name: deviceName });
+    } catch {
+      return { handled: true, result: { success: false, error: NETWORK_ERROR_MESSAGE } };
+    }
+
+    if (res.status === 404) continue; // not this spelling / not a Dodo key
+
+    if (res.ok && res.data && res.data.id) {
+      const now = Date.now();
+      await browser.storage.local.set({
+        [LICENSE_KEY]: {
+          key: variant,
+          provider: 'dodo',
+          instanceId: res.data.id,
+          deviceName,
+          activated: true,
+          activatedAt: now,
+          lastValidatedAt: now
+        }
+      });
+      const { addedDomains } = await autoAddMediaDomains();
+      return { handled: true, result: { success: true, addedDomains } };
+    }
+
+    if (res.status === 422) {
+      return {
+        handled: true,
+        result: {
+          success: false,
+          error: `This key could not be activated here. It may already be in use on ${DODO_DEVICE_LIMIT} devices: deactivate it on one you no longer use (Volux → Settings), or email ${SUPPORT_EMAIL}.`
+        }
+      };
+    }
+
+    if (res.status === 429 || res.status >= 500) {
+      return { handled: true, result: { success: false, error: 'The license server is busy. Try again in a minute.' } };
+    }
+
+    return {
+      handled: true,
+      result: { success: false, error: `This license key can't be activated. Email ${SUPPORT_EMAIL} and we will sort it out.` }
+    };
+  }
+
+  return { handled: false };
+}
+
+async function activateWithLemonSqueezy(upperKey) {
+  try {
+    const deviceName = await getDeviceName();
+    const response = await fetch('https://api.lemonsqueezy.com/v1/licenses/activate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        license_key: upperKey,
+        instance_name: deviceName
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.activated || data.valid || (data.license_key && data.license_key.status === 'active')) {
+      await browser.storage.local.set({
+        [LICENSE_KEY]: {
+          key: upperKey,
+          provider: 'lemonsqueezy',
+          activated: true,
+          activatedAt: Date.now(),
+          instanceId: data.instance?.id || null,
+          deviceName,
+          customerEmail: data.meta?.customer_email || null
+        }
+      });
+      const { addedDomains } = await autoAddMediaDomains();
+      return { success: true, addedDomains };
+    }
+
+    if (isUnknownLicenseKeyAnswer(data)) {
+      return { success: false, error: UNKNOWN_KEY_MESSAGE };
+    }
+    const errorMsg = data.error || data.message || 'Invalid or inactive license key';
+    return { success: false, error: errorMsg };
+  } catch (error) {
+    console.error('License validation error:', error);
+    return { success: false, error: NETWORK_ERROR_MESSAGE };
+  }
+}
+
 async function activateLicense(licenseKey) {
-  // Validate license key format. LemonSqueezy issues UUID-format keys
-  // (8-4-4-4-12, e.g. 458E7F71-5DB3-4915-88D0-7DBEB060CA80); legacy 5-5-5-5
-  // keys are also accepted for backwards compatibility.
-  const uuidPattern = /^[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}$/i;
-  const legacyPattern = /^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/i;
   const trimmedKey = (licenseKey || '').trim();
-  if (!uuidPattern.test(trimmedKey) && !legacyPattern.test(trimmedKey)) {
-    return { success: false, error: 'Invalid license key format' };
+  if (!LICENSE_KEY_PATTERN.test(trimmedKey)) {
+    return { success: false, error: 'That doesn\'t look like a license key. Copy it from your purchase email and try again.' };
   }
 
   const upperKey = trimmedKey.toUpperCase();
@@ -227,77 +415,54 @@ async function activateLicense(licenseKey) {
     }
   }
 
+  const dodo = await activateWithDodo(trimmedKey);
+  if (dodo.handled) return dodo.result;
+
+  // Not a Dodo key: it may be a Lemon Squeezy key bought before the move.
   if (isLemonSqueezyRetired()) {
-    return {
-      success: false,
-      error: 'This key needs to be moved to our new payment provider. Email support@devlifeeasy.com and we will sort it out.'
-    };
+    return { success: false, error: UNKNOWN_KEY_MESSAGE };
   }
-
-  // Validate against LemonSqueezy API
-  try {
-    const response = await fetch('https://api.lemonsqueezy.com/v1/licenses/activate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        license_key: upperKey,
-        instance_name: 'Volux Browser Extension'
-      })
-    });
-
-    const data = await response.json();
-
-    if (data.activated || data.valid || (data.license_key && data.license_key.status === 'active')) {
-      // License is valid, store it
-      await browser.storage.local.set({
-        [LICENSE_KEY]: {
-          key: upperKey,
-          activated: true,
-          activatedAt: Date.now(),
-          instanceId: data.instance?.id || null,
-          customerEmail: data.meta?.customer_email || null
-        }
-      });
-      // Auto-add media domains from open tabs
-      const { addedDomains } = await autoAddMediaDomains();
-      return { success: true, addedDomains };
-    } else {
-      // License validation failed
-      const errorMsg = data.error || data.message || 'Invalid or inactive license key';
-      return { success: false, error: errorMsg };
-    }
-  } catch (error) {
-    console.error('License validation error:', error);
-    return { success: false, error: 'Failed to validate license. Please check your internet connection.' };
-  }
+  return activateWithLemonSqueezy(upperKey);
 }
 
 async function deactivateLicense() {
   try {
-    // Get current license to check if we need to deactivate via API
     const result = await browser.storage.local.get(LICENSE_KEY);
     const license = result[LICENSE_KEY];
 
-    // If it's an API-activated license (not dev key), deactivate via LemonSqueezy
-    if (license && license.instanceId && !license.isDev) {
-      try {
-        await fetch('https://api.lemonsqueezy.com/v1/licenses/deactivate', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
+    if (license && license.key && !(await isDevLicenseKey(license.key))) {
+      if (license.provider === 'dodo' && license.instanceId) {
+        // Free the device slot first; if that fails, keep Pro here so the
+        // customer can retry instead of silently losing a slot.
+        let res = null;
+        try {
+          res = await dodoPost('deactivate', {
             license_key: license.key,
-            instance_id: license.instanceId
-          })
-        });
-      } catch (apiError) {
-        console.error('Failed to deactivate via API:', apiError);
-        // Continue with local removal even if API call fails
+            license_key_instance_id: license.instanceId
+          });
+        } catch {
+          res = null;
+        }
+        if (!res || (!res.ok && res.status !== 404)) {
+          return { success: false, error: NETWORK_ERROR_MESSAGE };
+        }
+      } else if (license.instanceId && !isLemonSqueezyRetired()) {
+        try {
+          await fetch('https://api.lemonsqueezy.com/v1/licenses/deactivate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              license_key: license.key,
+              instance_id: license.instanceId
+            })
+          });
+        } catch (apiError) {
+          console.error('Failed to deactivate via API:', apiError);
+          // Continue with local removal even if API call fails
+        }
       }
     }
 
@@ -308,8 +473,44 @@ async function deactivateLicense() {
   }
 }
 
-// Validate license on startup (check if still valid)
-async function validateStoredLicense() {
+// Check a Dodo license against this device's activation. Only an explicit
+// valid:false removes it (refund, revoked key, or this device deactivated
+// from the customer portal). Anything else falls back to the offline grace.
+async function validateDodoLicense(license, force) {
+  const now = Date.now();
+  const last = Number(license.lastValidatedAt) || 0;
+  if (!force && last <= now && now - last < DODO_REVALIDATE_MS) {
+    return { valid: true, reason: 'recently_validated' };
+  }
+
+  let res;
+  try {
+    res = await dodoPost('validate', {
+      license_key: license.key,
+      license_key_instance_id: license.instanceId
+    });
+  } catch {
+    const valid = isWithinDodoGrace(license, now);
+    return { valid, reason: valid ? 'offline_grace' : 'offline_grace_expired' };
+  }
+
+  if (res.ok && res.data && res.data.valid === true) {
+    await browser.storage.local.set({ [LICENSE_KEY]: { ...license, lastValidatedAt: now } });
+    return { valid: true, reason: 'api_validated' };
+  }
+
+  if (res.ok && res.data && res.data.valid === false) {
+    console.log('License no longer valid for this device, removing...');
+    await browser.storage.local.remove(LICENSE_KEY);
+    return { valid: false, reason: 'license_invalid' };
+  }
+
+  const valid = isWithinDodoGrace(license, now);
+  return { valid, reason: valid ? 'offline_grace' : 'offline_grace_expired', httpStatus: res.status };
+}
+
+// Validate the stored license (on startup, popup open, and daily for Dodo)
+async function validateStoredLicense({ force = false } = {}) {
   try {
     const result = await browser.storage.local.get(LICENSE_KEY);
     const license = result[LICENSE_KEY];
@@ -318,9 +519,14 @@ async function validateStoredLicense() {
       return { valid: false, reason: 'no_license' };
     }
 
-    // Skip validation for dev keys
-    if (license.isDev || await isDevLicenseKey(license.key)) {
+    // Dev keys are recognised by their hash only: an `isDev` flag written into
+    // storage by hand must not skip validation.
+    if (await isDevLicenseKey(license.key)) {
       return { valid: true, reason: 'dev_key' };
+    }
+
+    if (license.provider === 'dodo') {
+      return await validateDodoLicense(license, force);
     }
 
     // Lemon Squeezy is gone: keep activated licenses for good.
