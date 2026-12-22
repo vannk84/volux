@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>remembers your volume for every website</strong> — YouTube at 30%, Facebook at 10%, Zoom at 100%. With Pro, every <em>tab</em> on any site can hold its own level too.",
     "cta_chrome": "Add to Chrome",
     "cta_firefox": "Add to Firefox",
-    "meta_version": "v1.0.5 · Chrome & Firefox",
+    "meta_version": "v1.0.10 · Chrome & Firefox",
     "meta_github": "Open source on GitHub",
     "meta_privacy": "No tracking, no accounts",
     "module_aria": "Volux popup interface",
@@ -194,7 +194,7 @@
     "link_refund": "Refunds",
     "link_privacy": "Privacy",
     "link_support": "Support",
-    "copyright": "© DevLifeEasy · Volux v1.0.5",
+    "copyright": "© DevLifeEasy · Volux v1.0.10",
     "notice": "No tracking · No accounts · Local storage only"
   },
 

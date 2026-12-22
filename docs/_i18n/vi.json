@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>ghi nhớ âm lượng cho từng website</strong> — YouTube ở 30%, Facebook ở 10%, Zoom ở 100%. Với bản Pro, mỗi <em>tab</em> trên bất kỳ trang nào cũng có thể giữ mức âm lượng riêng.",
     "cta_chrome": "Thêm vào Chrome",
     "cta_firefox": "Thêm vào Firefox",
-    "meta_version": "v1.0.5 · Chrome & Firefox",
+    "meta_version": "v1.0.10 · Chrome & Firefox",
     "meta_github": "Mã nguồn mở trên GitHub",
     "meta_privacy": "Không theo dõi, không tài khoản",
     "module_aria": "Giao diện popup Volux",
@@ -194,7 +194,7 @@
     "link_refund": "Hoàn tiền",
     "link_privacy": "Quyền riêng tư",
     "link_support": "Hỗ trợ",
-    "copyright": "© DevLifeEasy · Volux v1.0.5",
+    "copyright": "© DevLifeEasy · Volux v1.0.10",
     "notice": "Không theo dõi · Không tài khoản · Chỉ lưu cục bộ"
   },
 

@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>recuerda tu volumen en cada sitio web</strong> — YouTube al 30%, Facebook al 10%, Zoom al 100%. Con Pro, cada <em>pestaña</em> de cualquier sitio también puede tener su propio nivel.",
     "cta_chrome": "Agregar a Chrome",
     "cta_firefox": "Agregar a Firefox",
-    "meta_version": "v1.0.5 · Chrome & Firefox",
+    "meta_version": "v1.0.10 · Chrome & Firefox",
     "meta_github": "Código abierto en GitHub",
     "meta_privacy": "Sin rastreo, sin cuentas",
     "module_aria": "Interfaz del popup de Volux",
@@ -194,7 +194,7 @@
     "link_refund": "Reembolsos",
     "link_privacy": "Privacidad",
     "link_support": "Soporte",
-    "copyright": "© DevLifeEasy · Volux v1.0.5",
+    "copyright": "© DevLifeEasy · Volux v1.0.10",
     "notice": "Sin rastreo · Sin cuentas · Solo almacenamiento local"
   },
 
