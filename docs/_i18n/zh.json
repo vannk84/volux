@@ -38,7 +38,7 @@
     "lede_html": "Volux <strong>记住每个网站的音量</strong> — YouTube 30%、Facebook 10%、Zoom 100%。Pro 版下,任何站点的每个 <em>标签页</em> 也能保持独立音量。",
     "cta_chrome": "添加到 Chrome",
     "cta_firefox": "添加到 Firefox",
-    "meta_version": "v1.0.10 · Chrome & Firefox",
+    "meta_version": "v1.0.11 · Chrome & Firefox",
     "meta_github": "GitHub 开源",
     "meta_privacy": "不追踪、不需账号",
     "module_aria": "Volux 弹窗界面",
@@ -194,7 +194,7 @@
     "link_refund": "退款",
     "link_privacy": "隐私",
     "link_support": "支持",
-    "copyright": "© DevLifeEasy · Volux v1.0.10",
+    "copyright": "© DevLifeEasy · Volux v1.0.11",
     "notice": "不追踪 · 无账号 · 仅本地存储"
   },
 
